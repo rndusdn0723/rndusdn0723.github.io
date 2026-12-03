@@ -124,7 +124,7 @@
   var won=function(n){return isFinite(n)?Math.round(n).toLocaleString('ko-KR')+'원':'-'};
   var num=function(id){var v=parseFloat($(id).value);return v>0?v:NaN};
   var set=function(id,t){$(id).textContent=t};
-  function hours(h){if(!isFinite(h))return '-';var m=Math.round(h*60);return Math.floor(m/60)+'시간 '+(m%60)+'분'}
+  function hours(h){if(!isFinite(h))return '-';var m=Math.round(h*60);if(m<60)return m+'분';var hh=Math.floor(m/60),mm=m%60;return hh+'시간'+(mm?' '+mm+'분':'')}
   function calc(){
     var pct=$('mode').value==='pct';
     $('boxKwh').hidden=pct; $('boxPct').hidden=!pct;
