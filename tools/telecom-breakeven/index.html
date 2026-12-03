@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>통신비·알뜰폰 요금제 변경 손익분기 계산기 | 몇 달 만에 본전?</title>
+<meta name="description" content="현재 요금제에서 알뜰폰·다른 요금제로 갈아탈 때 위약금, 남은 할부금, 가입비를 포함해 몇 달 만에 본전인지 계산합니다. 입력값은 서버로 전송되지 않습니다.">
+<meta property="og:title" content="통신비·알뜰폰 요금제 변경 손익분기 계산기">
+<meta property="og:description" content="위약금·할부금·가입비를 넣고 요금제를 바꾸면 몇 달 뒤부터 이득인지 바로 확인하세요.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://rndusdn0723.github.io/tools/telecom-breakeven/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0f1b3d;--card:#18274f;--accent:#5eead4;--text:#eef2ff;--muted:#a5b0d0;--warn:#fbbf24;--bad:#fb7185;--line:#2c3c70}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.55}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.4rem;margin:8px 0 6px}
+h2{font-size:1.05rem;margin:0 0 10px;color:var(--accent)}
+p.lead{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:.92rem;margin:10px 0 4px}
+input[type=text],select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0f1b3d;color:var(--text);font-size:1rem}
+input:disabled{opacity:.55}
+input:focus,select:focus,button:focus{outline:3px solid var(--accent);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;align-items:center;gap:8px;margin:10px 0}
+.chk input{width:20px;height:20px}
+.chk label{margin:0}
+.hint{font-size:.8rem;color:var(--muted);margin:4px 0 0}
+button{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#06222a;font-size:1.05rem;font-weight:700;cursor:pointer}
+.big{font-size:2rem;font-weight:800;color:var(--accent);margin:4px 0}
+.big.bad{color:var(--bad)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--muted)}
+.neg{color:var(--bad)}
+.err{color:var(--bad);font-weight:700}
+.note{color:var(--warn);font-size:.85rem}
+footer{color:var(--muted);font-size:.8rem;margin-top:18px}
+@media(max-width:420px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>통신비·알뜰폰 요금제 변경 손익분기 계산기</h1>
+<p class="lead">지금 요금제에서 갈아타면 위약금·할부금·가입비를 포함해 <strong>몇 달 만에 본전</strong>인지 계산합니다. 모든 계산은 이 기기 안에서만 이뤄집니다.</p>
+
+<form id="f" class="card" novalidate>
+<h2>① 현재 요금제</h2>
+<label for="curFee">현재 월 요금 (원)</label>
+<input type="text" id="curFee" inputmode="numeric" autocomplete="off" placeholder="예: 55000">
+<div class="row">
+<div><label for="remMonths">남은 약정 개월 수</label>
+<input type="text" id="remMonths" inputmode="numeric" autocomplete="off" placeholder="0이면 약정 없음"></div>
+<div><label for="penalty">위약금 (원)</label>
+<input type="text" id="penalty" inputmode="numeric" autocomplete="off" placeholder="모르면 자동 계산 체크"></div>
+</div>
+<div class="chk"><input type="checkbox" id="penaltyAuto" checked><label for="penaltyAuto">위약금 자동 계산 (남은 개월 × 월 요금 × 25% 단순 추정)</label></div>
+<p class="hint">자동 계산은 실제 통신사 산식과 다를 수 있습니다. 정확한 금액은 고객센터에서 확인하세요.</p>
+
+<h2 style="margin-top:18px">② 현재 단말 할부</h2>
+<div class="row">
+<div><label for="devRemain">남은 단말 할부금 (원)</label>
+<input type="text" id="devRemain" inputmode="numeric" autocomplete="off" placeholder="없으면 0"></div>
+<div><label for="devMonths">남은 할부 개월 수</label>
+<input type="text" id="devMonths" inputmode="numeric" autocomplete="off" placeholder="없으면 0"></div>
+</div>
+<label for="inherit">남은 할부금 처리</label>
+<select id="inherit">
+<option value="1">승계 (계속 나눠서 납부)</option>
+<option value="0">일시납 (바꿀 때 한 번에 납부)</option>
+</select>
+
+<h2 style="margin-top:18px">③ 새 요금제</h2>
+<div class="row">
+<div><label for="newFee">새 월 요금 (원)</label>
+<input type="text" id="newFee" inputmode="numeric" autocomplete="off" placeholder="예: 25000"></div>
+<div><label for="newContract">새 약정 개월 (없으면 0)</label>
+<input type="text" id="newContract" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+</div>
+<label for="newJoin">가입비·유심비 합계 (원)</label>
+<input type="text" id="newJoin" inputmode="numeric" autocomplete="off" placeholder="예: 7700">
+
+<h2 style="margin-top:18px">④ (선택) 새 단말을 함께 구매</h2>
+<div class="row">
+<div><label for="newDev">새 단말 할부원금 (원)</label>
+<input type="text" id="newDev" inputmode="numeric" autocomplete="off" placeholder="없으면 비움"></div>
+<div><label for="newDevMonths">할부 개월 수</label>
+<input type="text" id="newDevMonths" inputmode="numeric" autocomplete="off" placeholder="예: 24"></div>
+</div>
+<button type="submit">손익분기 계산하기</button>
+</form>
+
+<section class="card" aria-live="polite" id="out" aria-label="계산 결과">
+<p class="hint">값을 입력하고 계산 버튼을 누르세요. (입력을 바꾸면 자동으로 다시 계산됩니다.)</p>
+</section>
+
+<footer>
+<p>참고용 추정입니다. 위약금 25%는 단순 가정이며 실제 산식(지원금 반환금, 요금할인 반환금 등)과 다를 수 있습니다. 현재 할부는 승계하든 일시납하든 같은 돈이라 월 절감액에서 제외하고, 일시납 금액은 초기 비용에만 넣습니다. 새 단말은 할부월액만 월 절감액에서 뺍니다(이중 계산 방지). 할부 종료 후 월 부담이 줄어드는 효과는 반영하지 않아 보수적으로 계산합니다. 금액은 원 단위 반올림입니다.</p>
+</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var won = function (n) { return Math.round(n).toLocaleString("ko-KR") + "원"; };
+
+  // 가정: 위약금 자동 추정 비율. 실제 통신사 산식(지원금·선택약정 할인 반환금)과 다를 수 있음.
+  var PENALTY_RATE = 0.25;
+
+  // 입력 읽기: 쉼표·공백·'원' 제거. 빈칸은 required가 아니면 0. 음수·숫자 아님은 오류.
+  function read(id, label, required, errs, integerOnly) {
+    var raw = $(id).value.replace(/[,\s원]/g, "");
+    if (raw === "") {
+      if (required) { errs.push(label + "을(를) 입력하세요."); }
+      return 0;
+    }
+    var n = Number(raw);
+    if (!isFinite(n) || n < 0) { errs.push(label + "은(는) 0 이상의 숫자여야 합니다."); return 0; }
+    if (integerOnly && Math.floor(n) !== n) { errs.push(label + "은(는) 정수여야 합니다."); return 0; }
+    return n;
+  }
+
+  // 순수 계산 함수 (검산 케이스는 결과 문서 참고)
+  // 반올림 규칙: 위약금 추정과 할부월액은 Math.round(원 단위 반올림).
+  //              손익분기 개월은 Math.ceil(올림).
+  function calc(p) {
+    var penalty = p.penaltyAuto ? Math.round(p.remMonths * p.curFee * PENALTY_RATE) : p.penalty;
+    var lump = p.inherit ? 0 : p.devRemain;                          // 일시납이면 초기 비용에 포함
+    var curInst = p.devMonths > 0 ? Math.round(p.devRemain / p.devMonths) : 0; // 참고 표시용
+    var newInst = p.newDevMonths > 0 ? Math.round(p.newDev / p.newDevMonths) : 0;
+    var initial = penalty + lump + p.newJoin;
+    var saving = p.curFee - p.newFee - newInst;                      // 현재 할부는 양쪽에 같이 있거나(승계) 일시납으로 정산됨 → 제외
+    var be = null;
+    if (saving > 0) { be = Math.ceil(initial / saving); }            // 0 나누기 방어: saving > 0일 때만 나눔
+    return {
+      penalty: penalty, lump: lump, curInst: curInst, newInst: newInst,
+      initial: initial, saving: saving, be: be,
+      cum12: saving * 12 - initial, cum24: saving * 24 - initial
+    };
+  }
+
+  function render() {
+    var errs = [];
+    var p = {
+      curFee: read("curFee", "현재 월 요금", true, errs),
+      remMonths: read("remMonths", "남은 약정 개월 수", false, errs, true),
+      penaltyAuto: $("penaltyAuto").checked,
+      penalty: 0,
+      devRemain: read("devRemain", "남은 단말 할부금", false, errs),
+      devMonths: read("devMonths", "남은 할부 개월 수", false, errs, true),
+      inherit: $("inherit").value === "1",
+      newFee: read("newFee", "새 월 요금", true, errs),
+      newContract: read("newContract", "새 약정 개월", false, errs, true),
+      newJoin: read("newJoin", "가입비·유심비", false, errs),
+      newDev: read("newDev", "새 단말 할부원금", false, errs),
+      newDevMonths: read("newDevMonths", "새 단말 할부 개월", false, errs, true)
+    };
+    if (!p.penaltyAuto) { p.penalty = read("penalty", "위약금", true, errs); }
+    if (p.devRemain > 0 && p.devMonths <= 0) { errs.push("남은 할부금이 있으면 남은 할부 개월 수도 입력하세요."); }
+    if (p.newDev > 0 && p.newDevMonths <= 0) { errs.push("새 단말 할부원금이 있으면 할부 개월 수도 입력하세요."); }
+
+    var out = $("out");
+    if (errs.length) {
+      out.innerHTML = '<p class="err">' + errs.map(function (e) { return e; }).join("<br>") + "</p>";
+      return;
+    }
+
+    var r = calc(p);
+    var head, sentence;
+    if (r.be === null) {
+      head = '<div class="big bad">본전 없음</div>';
+      sentence = "월 절감액이 0원 이하라서 바꿔도 초기 비용을 회수할 수 없습니다.";
+    } else if (r.be === 0) {
+      head = '<div class="big">즉시 이득</div>';
+      sentence = "초기 비용이 없어 바꾸는 달부터 이득입니다.";
+    } else {
+      head = '<div class="big">' + r.be + "개월</div>";
+      sentence = "지금 바꾸면 " + r.be + "개월 뒤부터 이득입니다.";
+    }
+
+    var warn = "";
+    if (r.be !== null && p.newContract > 0 && r.be > p.newContract) {
+      warn = '<p class="note">본전 시점(' + r.be + "개월)이 새 약정(" + p.newContract + "개월)보다 깁니다. 약정 중도 해지 시 손해일 수 있습니다.</p>";
+    }
+
+    function cum(v) { return '<span class="' + (v < 0 ? "neg" : "") + '">' + (v < 0 ? "−" : "+") + won(Math.abs(v)) + "</span>"; }
+
+    out.innerHTML =
+      "<h2>결과</h2>" + head +
+      "<p>" + sentence + "</p>" + warn +
+      '<div class="kv"><span>위약금' + (p.penaltyAuto ? " (자동 추정)" : "") + "</span><span>" + won(r.penalty) + "</span></div>" +
+      '<div class="kv"><span>남은 할부금 일시납</span><span>' + won(r.lump) + "</span></div>" +
+      '<div class="kv"><span>가입비·유심비</span><span>' + won(p.newJoin) + "</span></div>" +
+      '<div class="kv"><span><strong>초기 비용 합계</strong></span><span><strong>' + won(r.initial) + "</strong></span></div>" +
+      '<div class="kv"><span>새 단말 할부월액</span><span>' + won(r.newInst) + "</span></div>" +
+      '<div class="kv"><span>월 절감액</span><span>' + (r.saving < 0 ? "−" : "") + won(Math.abs(r.saving)) + "</span></div>" +
+      '<div class="kv"><span>12개월 누적 손익</span>' + cum(r.cum12) + "</div>" +
+      '<div class="kv"><span>24개월 누적 손익</span>' + cum(r.cum24) + "</div>" +
+      '<p class="hint">누적 손익 = 월 절감액 × 개월 − 초기 비용. 현재 단말 할부월액 ' + won(r.curInst) + "은(는) 참고용이며 계산에는 넣지 않았습니다. 참고용 추정입니다.</p>";
+  }
+
+  function syncPenalty() {
+    var auto = $("penaltyAuto").checked;
+    $("penalty").disabled = auto;
+  }
+
+  $("f").addEventListener("submit", function (e) { e.preventDefault(); render(); });
+  $("f").addEventListener("input", function () { syncPenalty(); render(); });
+  $("f").addEventListener("change", function () { syncPenalty(); render(); });
+  syncPenalty();
+})();
+</script>
+</body>
+</html>
