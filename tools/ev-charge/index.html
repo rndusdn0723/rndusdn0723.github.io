@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전기차 충전비·100km당 주행비 계산기 (휘발유 비교)</title>
+<meta name="description" content="충전 단가와 전비만 넣으면 1회 충전비, 100km당 비용, 월 충전비, 휘발유차 대비 월 절감액을 바로 계산합니다. 완속·급속 비교 포함, 입력값은 저장하지 않습니다.">
+<link rel="canonical" href="https://rndusdn0723.github.io/tools/ev-charge/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="전기차 충전비·100km당 주행비 계산기">
+<meta property="og:description" content="충전 단가·전비·유가를 넣으면 1회 충전비, 100km당 비용, 월 절감액이 바로 나옵니다. 입력값은 저장하지 않습니다.">
+<meta property="og:url" content="https://rndusdn0723.github.io/tools/ev-charge/">
+<meta name="theme-color" content="#0b6bcb">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/base.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"전기차 충전비·100km당 주행비 계산기","url":"https://rndusdn0723.github.io/tools/ev-charge/","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","inLanguage":"ko","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"전비는 어디서 확인하나요?","acceptedAnswer":{"@type":"Answer","text":"계기판의 누적 평균 전비(km/kWh)가 가장 현실적입니다. 제조사 공인 전비는 실주행보다 높게 나오는 경우가 많습니다."}},
+{"@type":"Question","name":"충전 손실은 반영되나요?","acceptedAnswer":{"@type":"Answer","text":"반영하지 않습니다. 충전기에서 계량된 kWh 기준 전비를 넣으면 손실이 포함됩니다. 계기판 전비는 배터리 기준이라 실제 비용이 약간 더 클 수 있습니다."}},
+{"@type":"Question","name":"입력한 값은 저장되나요?","acceptedAnswer":{"@type":"Answer","text":"저장하지 않습니다. 계산은 모두 브라우저 안에서 이루어지고 서버로 전송되지 않습니다."}}
+]}
+</script>
+</head>
+<body>
+<header>
+  <a href="/">생활 도구</a>
+  <nav><a href="/about.html">소개</a><a href="/privacy.html">개인정보</a></nav>
+</header>
+<main>
+<p class="note"><a href="/">홈</a> › 자동차</p>
+<h1>전기차 충전비·100km당 주행비 계산기</h1>
+<p>충전 단가와 전비만 알면 한 번 충전에 얼마인지, 100km를 달리는 데 얼마인지, 한 달에 휘발유차보다 얼마를 아끼는지가 바로 나옵니다. 아래 기본값은 <b>예시</b>이니 본인의 충전 단가·전비·유가로 바꿔 쓰세요.</p>
+
+<section class="card">
+  <label for="mode">충전량 입력 방식</label>
+  <select id="mode"><option value="kwh">kWh를 직접 입력</option><option value="pct">배터리 % 구간으로 입력</option></select>
+  <div id="boxKwh"><label for="kwh">1회 충전량 (kWh)</label><input id="kwh" type="number" inputmode="decimal" value="40"></div>
+  <div id="boxPct" hidden>
+    <label for="cap">배터리 용량 (kWh)</label><input id="cap" type="number" inputmode="decimal" value="72">
+    <div class="row">
+      <div><label for="from">시작 (%)</label><input id="from" type="number" inputmode="decimal" value="20"></div>
+      <div><label for="to">종료 (%)</label><input id="to" type="number" inputmode="decimal" value="80"></div>
+    </div>
+  </div>
+  <div class="row">
+    <div><label for="price">충전 단가 (원/kWh)</label><input id="price" type="number" inputmode="decimal" value="250"></div>
+    <div><label for="eff">전비 (km/kWh)</label><input id="eff" type="number" inputmode="decimal" step="0.1" value="5"></div>
+  </div>
+  <label for="km">월 주행거리 (km)</label><input id="km" type="number" inputmode="decimal" value="1500">
+  <div class="row">
+    <div><label for="gas">휘발유 가격 (원/L)</label><input id="gas" type="number" inputmode="decimal" value="1650"></div>
+    <div><label for="gefc">휘발유차 연비 (km/L)</label><input id="gefc" type="number" inputmode="decimal" step="0.1" value="12"></div>
+  </div>
+</section>
+
+<section class="card" aria-live="polite">
+  <div class="note">1회 충전비</div><div class="big" id="oCharge">-</div>
+  <div class="note" style="margin-top:10px">100km당 비용</div><div class="big" id="o100">-</div>
+  <div class="row" style="margin-top:10px">
+    <div><div class="note">월 충전비</div><b id="oMonth">-</b></div>
+    <div><div class="note">같은 거리 휘발유차 월 연료비</div><b id="oGasMonth">-</b></div>
+  </div>
+  <div class="note" style="margin-top:10px">월 절감액 (휘발유차 − 전기차)</div><div class="big" id="oSave">-</div>
+  <div class="note" id="oMsg"></div>
+</section>
+
+<section class="card">
+  <h2 style="margin-top:0">완속 · 급속 비교</h2>
+  <div class="row">
+    <div><label for="pslow">완속 단가 (원/kWh)</label><input id="pslow" type="number" inputmode="decimal" value="200"></div>
+    <div><label for="pfast">급속 단가 (원/kWh)</label><input id="pfast" type="number" inputmode="decimal" value="350"></div>
+    <div><label for="wslow">완속 출력 (kW)</label><input id="wslow" type="number" inputmode="decimal" value="11"></div>
+    <div><label for="wfast">급속 출력 (kW)</label><input id="wfast" type="number" inputmode="decimal" value="50"></div>
+  </div>
+  <table>
+    <thead><tr><th></th><th>1회 충전비</th><th>100km당</th><th>충전 시간(이론)</th></tr></thead>
+    <tbody>
+      <tr><td>완속</td><td id="sCharge">-</td><td id="s100">-</td><td id="sTime">-</td></tr>
+      <tr><td>급속</td><td id="fCharge">-</td><td id="f100">-</td><td id="fTime">-</td></tr>
+    </tbody>
+  </table>
+  <p class="note">충전 시간은 충전량 ÷ 출력의 이론값입니다. 실제는 배터리 상태·온도·차량 한도로 더 길어집니다.</p>
+</section>
+
+<h2>사용법</h2>
+<ol>
+  <li>충전량을 kWh로 직접 넣거나, 배터리 용량과 시작·종료 %를 넣습니다.</li>
+  <li>충전 단가는 충전 앱·영수증의 원/kWh, 전비는 계기판 누적 평균(km/kWh)을 넣습니다.</li>
+  <li>월 주행거리와 비교할 휘발유차의 연비·유가를 넣으면 월 절감액이 나옵니다.</li>
+</ol>
+
+<h2>계산 방식</h2>
+<ul>
+  <li>1회 충전비 = 충전량(kWh) × 단가</li>
+  <li>100km당 비용 = 100 ÷ 전비 × 단가</li>
+  <li>월 충전비 = 월 주행거리 ÷ 전비 × 단가</li>
+  <li>휘발유차 월 연료비 = 월 주행거리 ÷ 연비 × 휘발유 가격</li>
+</ul>
+<p class="note">예: 40kWh를 250원/kWh로 충전하고 전비 5km/kWh라면 1회 10,000원, 100km당 5,000원입니다. 같은 1,500km를 연비 12km/L·1,650원/L 휘발유차로 달리면 206,250원이라 월 131,250원 차이가 납니다.</p>
+
+<h2>자주 묻는 질문</h2>
+<h3>전비는 어디서 확인하나요?</h3>
+<p>계기판의 누적 평균 전비(km/kWh)가 가장 현실적입니다. 제조사 공인 전비는 실주행보다 높게 나오는 경우가 많습니다.</p>
+<h3>충전 손실은 반영되나요?</h3>
+<p>반영하지 않습니다. 충전기에서 계량된 kWh 기준 전비를 넣으면 손실이 포함됩니다. 계기판 전비는 배터리 기준이라 실제 비용이 약간 더 클 수 있습니다.</p>
+<h3>완속과 급속 중 뭐가 싼가요?</h3>
+<p>단가만 보면 대개 완속이 쌉니다. 다만 완속은 충전 시간이 길어 주차 요금·시간 비용이 붙을 수 있으니, 위 표의 1회 충전비와 충전 시간을 함께 보고 정하세요.</p>
+<h3>입력한 값은 저장되나요?</h3>
+<p>저장하지 않습니다. 계산은 모두 브라우저 안에서 이루어지고 서버로 전송되지 않습니다.</p>
+<p class="note">확인일: 2026-12-03 · 기본값은 예시이며 실제 요금은 충전사업자·시기에 따라 다릅니다. 오류 제보: <a href="https://github.com/rndusdn0723/rndusdn0723.github.io/issues">GitHub Issues</a></p>
+</main>
+<footer>
+  <a href="/">홈</a><a href="/about.html">소개</a><a href="/privacy.html">개인정보처리방침</a><a href="https://github.com/rndusdn0723/rndusdn0723.github.io/issues">오류 제보</a>
+  <p>© 2026 생활 도구 · 마지막 갱신 2026-12-03</p>
+</footer>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var won=function(n){return isFinite(n)?Math.round(n).toLocaleString('ko-KR')+'원':'-'};
+  var num=function(id){var v=parseFloat($(id).value);return v>0?v:NaN};
+  var set=function(id,t){$(id).textContent=t};
+  function hours(h){if(!isFinite(h))return '-';var m=Math.round(h*60);return Math.floor(m/60)+'시간 '+(m%60)+'분'}
+  function calc(){
+    var pct=$('mode').value==='pct';
+    $('boxKwh').hidden=pct; $('boxPct').hidden=!pct;
+    var kwh=num('kwh');
+    if(pct){
+      var cap=num('cap'),s=parseFloat($('from').value),e=parseFloat($('to').value);
+      kwh=(cap>0&&e>s&&s>=0&&e<=100)?cap*(e-s)/100:NaN;
+    }
+    var price=num('price'),eff=num('eff'),km=num('km'),gas=num('gas'),gefc=num('gefc');
+    var month=km/eff*price, gasMonth=km/gefc*gas, save=gasMonth-month;
+    set('oCharge',won(kwh*price)); set('o100',won(100/eff*price)); set('oMonth',won(month));
+    set('oGasMonth',won(gasMonth));
+    set('oSave',isFinite(save)?(save<0?'−':'')+won(Math.abs(save)):'-');
+    set('oMsg',isFinite(save)&&save<0?'이 조건에서는 전기차 쪽 비용이 더 큽니다.':'');
+    var ps=num('pslow'),pf=num('pfast'),ws=num('wslow'),wf=num('wfast');
+    set('sCharge',won(kwh*ps)); set('s100',won(100/eff*ps)); set('sTime',hours(kwh/ws));
+    set('fCharge',won(kwh*pf)); set('f100',won(100/eff*pf)); set('fTime',hours(kwh/wf));
+  }
+  document.addEventListener('input',calc);
+  document.addEventListener('change',calc);
+  calc();
+})();
+</script>
+</body>
+</html>
